@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cozy Clean Water Station: Drinking Water Survey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg:#f1f5f4; --card:#fff; --ink:#0f2a2e; --muted:#587074; --line:#d3dfde;
+        --accent:#0e5e5a; --accent-ink:#fff; --accent-soft:#e3f1ef; --err:#b3261e;
+        --side:#0b3b3e; --side-ink:#eaf6f3; --side-hi:#8fe3c8;
+        --head:"Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+        --body:"DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+        :root { --bg:#0c1517; --card:#132124; --ink:#e6f1ef; --muted:#93aeab; --line:#263c3f;
+                        --accent:#5ccdb6; --accent-ink:#05211d; --accent-soft:#163536; --err:#ff8a80;
+                        --side:#081f21; --side-ink:#e6f1ef; --side-hi:#5ccdb6; }
+    }
+    * { box-sizing:border-box; }
+    html { scroll-padding-top:72px; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 var(--body); }
+
+    /* Layout: stacked on phones, split with a fixed intro panel on wide screens */
+    .shell { display:grid; grid-template-columns:1fr; min-height:100vh; }
+    aside { background:var(--side); color:var(--side-ink); position:relative; overflow:hidden;
+                    padding:40px 22px 36px; }
+    aside::after { content:""; position:absolute; right:-90px; bottom:-90px; width:260px; height:260px;
+                    border-radius:50%; border:36px solid var(--side-hi); opacity:.12; pointer-events:none; }
+    aside h1 { font:700 clamp(1.8rem,6vw,2.6rem)/1.08 var(--head); margin:0 0 22px; letter-spacing:-.01em; }
+    aside .hello { font:600 1.2rem var(--head); color:var(--side-hi); margin:0 0 10px; }
+    aside p { margin:0 0 14px; max-width:46ch; opacity:.92; }
+    aside .small { font-size:.95rem; opacity:.8; }
+    aside .tag { display:inline-block; font:600 .8rem var(--body); letter-spacing:.04em;
+                    text-transform:uppercase; background:rgba(143,227,200,.18); color:var(--side-hi);
+                    border-radius:99px; padding:5px 12px; margin:0 6px 10px 0; }
+    .intro { position:relative; z-index:1; }
+
+    main { padding:0 16px 64px; width:100%; max-width:680px; margin:0 auto; }
+    .progress { position:sticky; top:0; z-index:5; background:var(--bg); padding:14px 0 12px; }
+    .bar { height:6px; border-radius:6px; background:var(--line); overflow:hidden; }
+    .bar i { display:block; height:100%; width:0; background:var(--accent); border-radius:6px; transition:width .25s; }
+    #count { display:block; font-size:.85rem; color:var(--muted); margin-top:6px; }
+
+    fieldset { background:var(--card); border:1.5px solid var(--line); border-radius:16px;
+                         padding:18px 16px 14px; margin:0 0 16px; min-width:0; }
+    fieldset.missing { border-color:var(--err); }
+    legend { font:600 1.05rem/1.4 var(--head); padding:0; margin:0 0 12px; float:left; width:100%; }
+    legend + * { clear:both; }
+    .hint { display:block; font:400 .88rem var(--body); color:var(--muted); margin-top:2px; }
+
+    .opts { display:grid; gap:8px; grid-template-columns:1fr; }
+    .opt { position:relative; display:block; cursor:pointer; }
+    .opt input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+    .opt span { display:flex; align-items:center; gap:12px; padding:12px 14px; min-height:48px;
+                            border:1.5px solid var(--line); border-radius:12px; background:var(--card);
+                            transition:border-color .15s, background .15s; }
+    .opt span::before { content:""; flex:none; width:20px; height:20px; border-radius:50%;
+                            border:2px solid var(--muted); transition:all .15s; }
+    .opt:hover span { border-color:var(--accent); }
+    .opt input:checked + span { border-color:var(--accent); background:var(--accent-soft); font-weight:600; }
+    .opt input:checked + span::before { background:var(--accent); border-color:var(--accent);
+                            box-shadow:inset 0 0 0 3px var(--accent-soft); }
+    .opt input:focus-visible + span { outline:3px solid var(--accent); outline-offset:2px; }
+    .row3 { grid-template-columns:repeat(3,1fr); }
+    .row3 .opt span { justify-content:center; text-align:center; padding:12px 6px; }
+    .row3 .opt span::before { display:none; }
+
+    .price { white-space:nowrap; font-weight:700; color:var(--accent); }
+
+    button { width:100%; min-height:54px; font:600 1.05rem var(--head); border:0; border-radius:14px;
+                     background:var(--accent); color:var(--accent-ink); cursor:pointer; transition:transform .1s, opacity .15s; }
+    button:active { transform:scale(.99); }
+    button:disabled { opacity:.6; cursor:wait; }
+    button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    .error { color:var(--err); margin:12px 0 0; min-height:1.3em; font-weight:500; }
+
+    #thanks { display:none; text-align:center; padding:80px 8px; }
+    #thanks h2 { font:700 2rem var(--head); margin:0 0 8px; }
+    #thanks p { color:var(--muted); }
+
+    footer { margin:8px 0 0; font-size:.85rem; color:var(--muted); text-align:center; }
+
+    @media (min-width:600px) {
+        aside { padding:56px 40px 48px; }
+        main { padding:0 28px 80px; }
+        fieldset { padding:22px 22px 18px; }
+        .cols2 { grid-template-columns:1fr 1fr; }
+    }
+    @media (min-width:900px) {
+        .shell { grid-template-columns:minmax(360px,42%) 1fr; }
+        aside { position:sticky; top:0; height:100vh; overflow-y:auto; padding:72px 56px 56px; }
+        main { padding:0 48px 96px; margin:0; max-width:760px; }
+        .progress { padding-top:28px; }
+    }
+    @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+    <aside>
+        <div class="intro">
+            <span class="tag">SDG 6 · Clean Water</span>
+            <span class="tag">SDG 12 · Responsible Consumption</span>
+            <h1>Cozy Clean Water Station</h1>
+            <p class="hello">Good day!</p>
+            <p>We are the <strong>Cozy Clean Water Station</strong> team from Grade 12 ABM, gathering data for our
+               Applied Economics SDG Business Showcase at Parañaque National High School – Baclaran.</p>
+            <p>Our proposed enterprise is a student-run drinking water refilling station inside the campus. It will sell
+               clean <strong>500 mL water refills</strong> at a low price, plus reusable tumblers and soap, so students can
+               drink safe water without spending most of their allowance.</p>
+            <p>This survey measures how often students buy drinking water, where they get it now, how much they pay,
+               and how many refills they would buy at our price. Your answers will help us choose a price that is fair
+               to students and still keeps the station running.</p>
+            <p class="small">Your participation is voluntary. We do not record names, sections, or contact details.
+               All answers are used only for our school project. Please answer honestly. Thank you!</p>
+        </div>
+    </aside>
+
+    <main>
+        <div class="progress" id="progress">
+            <div class="bar"><i id="fill"></i></div>
+            <span id="count">0 of 5 answered</span>
+        </div>
+
+        <form id="survey" novalidate>
+
+            <!-- Q1 · frequency of purchase -->
+            <fieldset data-name="q1">
+                <legend>1. How often do you buy drinking water here in school?
+                    <span class="hint">Count bottled water, refills, and water bought from the canteen or school store.</span>
+                </legend>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q1" value="Every day"><span>Every day</span></label>
+                    <label class="opt"><input type="radio" name="q1" value="3-4 times a week"><span>3–4 times a week</span></label>
+                    <label class="opt"><input type="radio" name="q1" value="1-2 times a week"><span>1–2 times a week</span></label>
+                    <label class="opt"><input type="radio" name="q1" value="Rarely"><span>Rarely</span></label>
+                    <label class="opt"><input type="radio" name="q1" value="Never"><span>Never</span></label>
+                </div>
+            </fieldset>
+
+            <!-- Q2 · current supplier / substitute -->
+            <fieldset data-name="q2">
+                <legend>2. Where do you usually get the water you drink in school?
+                    <span class="hint">Choose the one you use most often.</span>
+                </legend>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q2" value="Bottled water from canteen or school store"><span>Bottled water from the canteen or school store</span></label>
+                    <label class="opt"><input type="radio" name="q2" value="Water dispenser or refilling station"><span>Water dispenser or refilling station</span></label>
+                    <label class="opt"><input type="radio" name="q2" value="Brought from home"><span>I bring my own water from home</span></label>
+                    <label class="opt"><input type="radio" name="q2" value="Faucet or tap water"><span>Faucet or tap water</span></label>
+                    <label class="opt"><input type="radio" name="q2" value="I do not drink water in school"><span>I do not drink water in school</span></label>
+                </div>
+            </fieldset>
+
+            <!-- Q3 · current price paid -->
+            <fieldset data-name="q3">
+                <legend>3. How much do you usually spend each time you buy drinking water?</legend>
+                <div class="opts cols2">
+                    <label class="opt"><input type="radio" name="q3" value="P10 or less"><span>₱10 or less</span></label>
+                    <label class="opt"><input type="radio" name="q3" value="P11-P15"><span>₱11 – ₱15</span></label>
+                    <label class="opt"><input type="radio" name="q3" value="P16-P20"><span>₱16 – ₱20</span></label>
+                    <label class="opt"><input type="radio" name="q3" value="P21-P30"><span>₱21 – ₱30</span></label>
+                    <label class="opt"><input type="radio" name="q3" value="More than P30"><span>More than ₱30</span></label>
+                </div>
+            </fieldset>
+
+            <!-- Q4 · purchase intent at the randomised price -->
+            <fieldset data-name="q4">
+                <legend>4. If our student-run station sold a clean 500 mL water refill for
+                    <span class="price">₱0</span>, would you buy it?</legend>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q4" value="Definitely"><span>Definitely</span></label>
+                    <label class="opt"><input type="radio" name="q4" value="Probably"><span>Probably</span></label>
+                    <label class="opt"><input type="radio" name="q4" value="Not sure"><span>Not sure</span></label>
+                    <label class="opt"><input type="radio" name="q4" value="Probably not"><span>Probably not</span></label>
+                    <label class="opt"><input type="radio" name="q4" value="No"><span>No</span></label>
+                </div>
+            </fieldset>
+
+            <!-- Q5 · quantity demanded at that price -->
+            <fieldset data-name="q5">
+                <legend>5. At <span class="price">₱0</span> per 500 mL refill, how many would you buy in a typical school week?
+                    <span class="hint">Include refills you would buy for friends or siblings.</span>
+                </legend>
+                <div class="opts row3">
+                    <label class="opt"><input type="radio" name="q5" value="0"><span>0</span></label>
+                    <label class="opt"><input type="radio" name="q5" value="1"><span>1</span></label>
+                    <label class="opt"><input type="radio" name="q5" value="2"><span>2</span></label>
+                    <label class="opt"><input type="radio" name="q5" value="3"><span>3</span></label>
+                    <label class="opt"><input type="radio" name="q5" value="4"><span>4</span></label>
+                    <label class="opt"><input type="radio" name="q5" value="5 or more"><span>5 or more</span></label>
+                </div>
+            </fieldset>
+
+            <button type="submit" id="send">Submit answers</button>
+            <p class="error" id="err" role="alert"></p>
+        </form>
+
+        <div id="thanks">
+            <h2>Thank you!</h2>
+            <p>Your answers were sent. You can close this page.</p>
+        </div>
+
+        <footer>Cozy Clean Water Station · Grade 12 ABM · Applied Economics</footer>
+    </main>
+</div>
+
+<script>
+/* ============================================================
+   1. CONFIGURATION
+   ============================================================ */
+
+/* Paste the /exec URL of your Apps Script Web App deployment here.
+   It looks like: https://script.google.com/macros/s/AKfy.../exec       */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz8MBqtC-us7JarjaUaG2QLFguzd0XXm9BpuQS80phogF6lbalx6BIH8Foi0-DIKu8k5g/exec";
+
+/* Price points (pesos per 500 mL refill). Each respondent sees ONE
+   of these at random. Keep this list identical to PRICES in Code.gs. */
+const PRICES = [5, 7, 10, 13, 15];
+
+const FIELDS = ["q1", "q2", "q3", "q4", "q5"];
+
+/* ============================================================
+   2. RANDOM PRICE ASSIGNMENT
+   Re-rolled on every page load (so each respondent gets a fresh
+   random price). Override for testing with ?price=15 in the URL.
+   ============================================================ */
+function readPrice() {
+    const fromUrl = Number(new URLSearchParams(location.search).get("price"));
+    if (PRICES.includes(fromUrl)) return fromUrl;
+    return PRICES[Math.floor(Math.random() * PRICES.length)];
+}
+
+const price = readPrice();
+document.querySelectorAll(".price").forEach(function (el) {
+    el.textContent = "₱" + price;
+});
+
+/* ============================================================
+   3. FORM LOGIC
+   ============================================================ */
+const form  = document.getElementById("survey");
+const err   = document.getElementById("err");
+const btn   = document.getElementById("send");
+
+function collect() {
+    const data = new FormData(form);
+    const answers = {};
+    FIELDS.forEach(function (field) {
+        answers[field] = data.get(field) || "";
+    });
+    return answers;
+}
+
+function updateProgress() {
+    const answers = collect();
+    const done = FIELDS.filter(function (f) { return answers[f]; }).length;
+    document.getElementById("fill").style.width = (done / FIELDS.length * 100) + "%";
+    document.getElementById("count").textContent = done + " of " + FIELDS.length + " answered";
+}
+
+/* Clear the red outline as soon as the respondent answers that question. */
+form.addEventListener("change", function (ev) {
+    const box = ev.target.closest("fieldset");
+    if (box) box.classList.remove("missing");
+    updateProgress();
+});
+
+form.addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    err.textContent = "";
+
+    const answers = collect();
+    const missing = FIELDS.filter(function (f) { return !answers[f]; });
+
+    document.querySelectorAll("fieldset").forEach(function (f) {
+        f.classList.remove("missing");
+    });
+
+    if (missing.length) {
+        missing.forEach(function (f) {
+            document.querySelector('fieldset[data-name="' + f + '"]').classList.add("missing");
+        });
+        document.querySelector('fieldset[data-name="' + missing[0] + '"]')
+                .scrollIntoView({ behavior: "smooth", block: "center" });
+        err.textContent = "Please answer every question.";
+        return;
+    }
+
+    if (!SCRIPT_URL || SCRIPT_URL.indexOf("PASTE_") === 0) {
+        err.textContent = "Setup needed: paste your Apps Script URL into index.html.";
+        return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+
+    const body = new URLSearchParams({
+        price: String(price),
+        q1: answers.q1,
+        q2: answers.q2,
+        q3: answers.q3,
+        q4: answers.q4,
+        q5: answers.q5,
+        ua: navigator.userAgent.slice(0, 120)
+    });
+
+    try {
+        /* mode:"no-cors" — the browser cannot read the response, but the
+           row is still appended to the Google Sheet. That is expected. */
+        await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", body: body });
+
+        form.style.display = "none";
+        document.getElementById("progress").style.display = "none";
+        document.getElementById("thanks").style.display = "block";
+        window.scrollTo(0, 0);
+    } catch (e) {
+        err.textContent = "Could not send. Please check your connection and try again.";
+        btn.disabled = false;
+        btn.textContent = "Submit answers";
+    }
+});
+</script>
+</body>
+</html>
